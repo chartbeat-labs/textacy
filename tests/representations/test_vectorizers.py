@@ -5,6 +5,12 @@ from scipy.sparse import coo_matrix
 from textacy import extract, representations
 
 
+@pytest.mark.parametrize("weight, expected", [("log", 1 + np.log(2)), ("sqrt", np.sqrt(2))])
+def test_fractional_term_frequency(weight, expected):
+    matrix = representations.Vectorizer(tf_type=weight).fit_transform([["cat", "cat"]])
+    assert matrix[0, 0] == pytest.approx(expected)
+
+
 @pytest.fixture(scope="module")
 def tokenized_docs(lang_en, texts_short_en):
     docs = list(lang_en.pipe(texts_short_en))
