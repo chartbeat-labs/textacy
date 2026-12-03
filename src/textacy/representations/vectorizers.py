@@ -647,10 +647,9 @@ class Vectorizer:
                 )
                 doc_term_matrix = doc_term_matrix.tocsr(copy=False)
         elif self.tf_type == "sqrt":
-            _ = np.sqrt(doc_term_matrix.data, doc_term_matrix.data, casting="unsafe")
+            doc_term_matrix.data = np.sqrt(doc_term_matrix.data)
         elif self.tf_type == "log":
-            _ = np.log(doc_term_matrix.data, doc_term_matrix.data, casting="unsafe")
-            doc_term_matrix.data += 1.0
+            doc_term_matrix.data = np.log(doc_term_matrix.data) + 1.0
         elif self.tf_type == "linear":
             pass  # tfs are already linear
         else:
