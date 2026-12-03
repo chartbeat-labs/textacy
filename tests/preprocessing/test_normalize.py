@@ -45,6 +45,7 @@ def test_normalize_hyphenated_words(text_in, text_out):
         ("These are ´funny single quotes´.", "These are 'funny single quotes'."),
         ("These are ‘fancy single quotes’.", "These are 'fancy single quotes'."),
         ("These are “fancy double quotes”.", "These are \"fancy double quotes\"."),
+        ("«Bonjour», „hallo“.", '"Bonjour", "hallo".'),
     ]
 )
 def test_normalize_quotation_marks(text_in, text_out):
