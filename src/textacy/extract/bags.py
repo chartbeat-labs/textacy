@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import operator
+from functools import partial
 from typing import Any, Collection, Literal, Optional, Union
 
 import cytoolz
@@ -73,6 +74,7 @@ def to_bag_of_terms(
     ents: Optional[bool | types.DocLikeToSpans] = None,
     ncs: Optional[bool | types.DocLikeToSpans] = None,
     dedupe: bool = True,
+    **ngram_kwargs,
 ) -> dict[str, int] | dict[str, float]:
     """
     Transform a ``Doc`` or ``Span`` into a bag-of-terms: the set of unique terms therein
@@ -108,6 +110,10 @@ def to_bag_of_terms(
         dedupe: If True, deduplicate terms whose spans are extracted by multiple types
             (e.g. a span that is both an n-gram and an entity), as identified by
             identical (start, stop) indexes in ``doclike``; otherwise, don't.
+        **ngram_kwargs: Options passed to :func:`textacy.extract.ngrams()`
+            when ``ngs`` is an integer or collection of integers. For example,
+            ``ngs=1, filter_stops=False`` includes stop words in the bag.
+            Entity and noun chunk extraction are unaffected.
 
     Returns:
         Mapping of a unique term id or string (depending on the value of ``by``)
@@ -117,6 +123,10 @@ def to_bag_of_terms(
     See Also:
         :func:`textacy.extract.terms()`
     """
+    if ngram_kwargs:
+        if ngs is None or callable(ngs):
+            raise ValueError("n-gram options require one or more n-gram sizes")
+        ngs = partial(basics.ngrams, n=ngs, **ngram_kwargs)
     terms = basics.terms(doclike, ngs=ngs, ents=ents, ncs=ncs, dedupe=dedupe)
     # spaCy made some awkward changes in the Span API, making it harder to get int ids
     # and adding inconsistencies with equivalent Token API
