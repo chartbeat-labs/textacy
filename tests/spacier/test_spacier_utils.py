@@ -1,5 +1,6 @@
 import pytest
 from spacy.tokens import Doc
+from spacy.vocab import Vocab
 
 from textacy import load_spacy_lang
 from textacy.spacier import utils
@@ -77,6 +78,49 @@ def test_get_main_verbs_of_sent(spacy_doc):
     ]
     for obs, exp in zip(observed, expected):
         assert obs == exp
+
+
+@pytest.mark.parametrize(
+    "text, heads, deps, noun_i, expected",
+    [
+        (
+            "the pool table stick",
+            [3, 2, 3, 3],
+            "det compound compound ROOT",
+            3,
+            "pool table stick",
+        ),
+        (
+            "the cherry blossom trees",
+            [3, 3, 3, 3],
+            "det compound compound ROOT",
+            3,
+            "cherry blossom trees",
+        ),
+        (
+            "Air France flights",
+            [2, 0, 2],
+            "compound compound ROOT",
+            2,
+            "Air France flights",
+        ),
+        ("pool old tables", [2, 2, 2], "compound amod ROOT", 2, "tables"),
+        (
+            "car and truck engines",
+            [3, 0, 0, 3],
+            "compound cc compound ROOT",
+            3,
+            "engines",
+        ),
+        ("shop glass doors", [2, 2, 2], "compound compound ROOT", 1, "glass"),
+        ("doors hardware", [0, 0], "ROOT compound", 0, "doors"),
+    ],
+)
+def test_get_span_for_compound_noun(text, heads, deps, noun_i, expected):
+    doc = Doc(Vocab(), words=text.split(), heads=heads, deps=deps.split())
+    start, end = utils.get_span_for_compound_noun(doc[noun_i])
+    assert end == noun_i
+    assert doc[start : end + 1].text == expected
 
 
 def test_get_subjects_of_verb(spacy_doc):

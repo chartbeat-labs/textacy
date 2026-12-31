@@ -18,11 +18,15 @@ from spacy import attrs
 from spacy.language import Language
 from spacy.morphology import Morphology
 from spacy.pipeline import Morphologizer
+from spacy.strings import get_string_id
 from spacy.symbols import PROPN, VERB
 from spacy.tokens import Doc, Span, Token
 
 from .. import cache, constants, errors, types, utils
 from . import core
+
+
+_COMPOUND_ID = get_string_id("compound")
 
 
 def make_doc_from_text_chunks(
@@ -163,14 +167,33 @@ def _get_conjuncts(tok: Token) -> list[Token]:
 
 
 def get_span_for_compound_noun(noun: Token) -> tuple[int, int]:
-    """Return document indexes spanning all (adjacent) tokens in a compound noun."""
-    min_i = noun.i - sum(
-        1
-        for _ in itertools.takewhile(
-            lambda x: x.dep_ == "compound", reversed(list(noun.lefts))
-        )
-    )
-    return (min_i, noun.i)
+    """Return inclusive indexes of a noun and its contiguous leading compound modifiers."""
+    start = end = noun.i
+    doc = noun.doc
+    if end == 0 or doc[end - 1].dep != _COMPOUND_ID:
+        return (start, end)
+
+    # Adjacent direct children already have a known head; don't look it up again.
+    if noun.n_lefts > 1:
+        for child in reversed(list(noun.lefts)):
+            if child.i != start - 1 or child.dep != _COMPOUND_ID:
+                break
+            start = child.i
+
+    leftmost_head = start
+    for i in range(start - 1, -1, -1):
+        token = doc[i]
+        if token.dep != _COMPOUND_ID:
+            break
+        head_i = token.head.i
+        if head_i > end or head_i == i:
+            break
+        # The span is connected to the noun only once it contains every head.
+        if head_i < leftmost_head:
+            leftmost_head = head_i
+        if i <= leftmost_head:
+            start = i
+    return (start, end)
 
 
 def get_span_for_verb_auxiliaries(verb: Token) -> tuple[int, int]:
